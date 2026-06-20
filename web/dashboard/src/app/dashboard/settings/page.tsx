@@ -17,7 +17,7 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState<string | null>(null);
 
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || '/api';
     fetch(`${apiUrl}/settings`, {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
@@ -33,7 +33,7 @@ export default function SettingsPage() {
   const handleSave = async (setting: AppSettings) => {
     setSaving(setting.key);
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || '/api';
       const res = await fetch(`${apiUrl}/settings/${setting.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

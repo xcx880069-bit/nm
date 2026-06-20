@@ -49,4 +49,33 @@ export class EpisodesController {
   async unlockEpisode(@Param('id') id: string, @Req() req: any) {
     return this.episodesService.unlockEpisode(req.user.id, id);
   }
+
+  @Get(':id/video')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get video URL (alias for stream)' })
+  async getVideoUrl(@Param('id') id: string, @Req() req: any) {
+    return this.episodesService.getStreamUrl(id, req.user.id);
+  }
+
+  @Post(':id/unlock/coins')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Unlock with coins (alias)' })
+  async unlockWithCoins(@Param('id') id: string, @Req() req: any) {
+    return this.episodesService.unlockEpisode(req.user.id, id);
+  }
+
+  @Post(':id/watch')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Record watch progress (alias)' })
+  async recordWatch(
+    @Param('id') id: string,
+    @Body() body: { positionMs?: number },
+    @Req() req: any,
+  ) {
+    const progress = body.positionMs ? Math.min(100, Math.round(body.positionMs / 1000)) : 0;
+    return this.episodesService.updateWatchProgress(req.user.id, id, progress);
+  }
 }

@@ -17,7 +17,7 @@ export default function UsersPage() {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || '/api';
     fetch(`${apiUrl}/users?page=1&limit=50`, {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
