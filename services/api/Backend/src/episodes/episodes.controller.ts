@@ -38,11 +38,7 @@ export class EpisodesController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Update watch progress' })
-  async updateProgress(
-    @Param('id') id: string,
-    @Body() dto: UpdateProgressDto,
-    @Req() req: any,
-  ) {
+  async updateProgress(@Param('id') id: string, @Body() dto: UpdateProgressDto, @Req() req: any) {
     return this.episodesService.updateWatchProgress(req.user.id, id, dto.progress);
   }
 

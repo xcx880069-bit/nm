@@ -13,7 +13,7 @@ const ALLOWED_SORT_FIELDS = [
   'publishedAt',
 ] as const;
 
-type AllowedSortField = typeof ALLOWED_SORT_FIELDS[number];
+type AllowedSortField = (typeof ALLOWED_SORT_FIELDS)[number];
 
 @Injectable()
 export class SeriesService {

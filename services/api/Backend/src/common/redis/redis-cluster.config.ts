@@ -28,7 +28,10 @@ export class RedisClusterService implements OnModuleInit, OnModuleDestroy {
           clusterRetryStrategy: (times: number) => (times > 3 ? null : Math.min(times * 100, 3000)),
           redisOptions: {
             password: this.configService.get<string>('REDIS_PASSWORD') || undefined,
-            tls: this.configService.get<string>('NODE_ENV') === 'production' ? { rejectUnauthorized: true } : undefined,
+            tls:
+              this.configService.get<string>('NODE_ENV') === 'production'
+                ? { rejectUnauthorized: true }
+                : undefined,
             connectTimeout: 10000,
             commandTimeout: 5000,
           },

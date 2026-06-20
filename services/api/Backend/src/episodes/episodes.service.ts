@@ -94,9 +94,8 @@ export class EpisodesService {
         throw new NotFoundException('Episode not found');
       }
 
-      const status = episode.duration && progress >= episode.duration * 0.9
-        ? 'COMPLETED'
-        : 'IN_PROGRESS';
+      const status =
+        episode.duration && progress >= episode.duration * 0.9 ? 'COMPLETED' : 'IN_PROGRESS';
 
       const history = await tx.watchHistory.upsert({
         where: {

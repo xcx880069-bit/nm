@@ -29,7 +29,12 @@ class StructuredLogger {
     this.version = process.env.APP_VERSION || '1.0.0';
   }
 
-  private formatLog(level: LogLevel, message: string, category: string, meta: Record<string, unknown> = {}): string {
+  private formatLog(
+    level: LogLevel,
+    message: string,
+    category: string,
+    meta: Record<string, unknown> = {},
+  ): string {
     return JSON.stringify({
       timestamp: new Date().toISOString(),
       level,
@@ -56,7 +61,9 @@ class StructuredLogger {
   }
 
   error(message: string, error?: Error, meta: Record<string, unknown> = {}): void {
-    const logMeta = error ? { ...meta, error: { name: error.name, message: error.message, stack: error.stack } } : meta;
+    const logMeta = error
+      ? { ...meta, error: { name: error.name, message: error.message, stack: error.stack } }
+      : meta;
     console.error(this.formatLog(LogLevel.ERROR, message, LogCategory.API, logMeta));
   }
 

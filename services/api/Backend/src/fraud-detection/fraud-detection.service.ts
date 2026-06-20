@@ -160,9 +160,7 @@ export class FraudDetectionService {
   }
 
   async blockIp(ipAddress: string, reason: string, durationHours?: number) {
-    const expiresAt = durationHours
-      ? new Date(Date.now() + durationHours * 60 * 60 * 1000)
-      : null;
+    const expiresAt = durationHours ? new Date(Date.now() + durationHours * 60 * 60 * 1000) : null;
 
     return this.prisma.blockedIp.upsert({
       where: { ipAddress },
@@ -180,10 +178,7 @@ export class FraudDetectionService {
   async getBlockedIps() {
     return this.prisma.blockedIp.findMany({
       where: {
-        OR: [
-          { expiresAt: null },
-          { expiresAt: { gt: new Date() } },
-        ],
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
       },
     });
   }

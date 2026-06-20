@@ -1,4 +1,9 @@
-import { Injectable, BadRequestException, NotFoundException, NotImplementedException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  NotImplementedException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -54,7 +59,11 @@ export class CoinsService {
         tx.coinBonus.upsert({
           where: { userId },
           create: { userId, totalEarned: COINS_PER_CLAIM, streak: 1, lastClaimedAt: new Date() },
-          update: { totalEarned: { increment: COINS_PER_CLAIM }, streak: { increment: 1 }, lastClaimedAt: new Date() },
+          update: {
+            totalEarned: { increment: COINS_PER_CLAIM },
+            streak: { increment: 1 },
+            lastClaimedAt: new Date(),
+          },
         }),
         tx.user.update({ where: { id: userId }, data: { coins: { increment: COINS_PER_CLAIM } } }),
       ]);
@@ -109,10 +118,10 @@ export class CoinsService {
   async purchaseCoins(userId: string, packageId: string, paymentIntentId?: string) {
     // Package pricing (would normally be from database)
     const packages: Record<string, { coins: number; price: number }> = {
-      'starter': { coins: 1000, price: 0.99 },
-      'basic': { coins: 5000, price: 3.99 },
-      'premium': { coins: 10000, price: 6.99 },
-      'ultimate': { coins: 25000, price: 14.99 },
+      starter: { coins: 1000, price: 0.99 },
+      basic: { coins: 5000, price: 3.99 },
+      premium: { coins: 10000, price: 6.99 },
+      ultimate: { coins: 25000, price: 14.99 },
     };
 
     const pkg = packages[packageId];

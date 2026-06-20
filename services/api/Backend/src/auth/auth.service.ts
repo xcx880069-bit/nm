@@ -1,4 +1,9 @@
-import { Injectable, UnauthorizedException, ConflictException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+  BadRequestException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
@@ -15,12 +20,7 @@ export class AuthService {
   ) {}
 
   // ============ REGISTER ============
-  async register(data: {
-    email: string;
-    username: string;
-    password: string;
-    phone?: string;
-  }) {
+  async register(data: { email: string; username: string; password: string; phone?: string }) {
     // Check if user exists
     const existingUser = await this.prisma.user.findFirst({
       where: {
