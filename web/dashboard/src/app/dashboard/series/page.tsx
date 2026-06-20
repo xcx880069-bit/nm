@@ -18,7 +18,7 @@ export default function SeriesPage() {
   const [statusFilter, setStatusFilter] = useState('all');
 
   useEffect(() => {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || '/api';
     fetch(`${apiUrl}/series?page=1&limit=50`, {
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',

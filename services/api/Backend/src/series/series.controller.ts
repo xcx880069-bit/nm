@@ -1,11 +1,15 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { SeriesService } from './series.service';
+import { EpisodesService } from '../episodes/episodes.service';
 
 @ApiTags('series')
 @Controller('series')
 export class SeriesController {
-  constructor(private seriesService: SeriesService) {}
+  constructor(
+    private seriesService: SeriesService,
+    private episodesService: EpisodesService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Get all series with filters' })
@@ -66,9 +70,31 @@ export class SeriesController {
     return this.seriesService.getByCategory(slug, page || 1, limit || 20);
   }
 
+  @Get('genres')
+  @ApiOperation({ summary: 'Get genre list (alias for mobile)' })
+  async getGenres() {
+    return this.seriesService.getCategories();
+  }
+
+  @Get('genre/:genre')
+  @ApiOperation({ summary: 'Get series by genre (alias for mobile)' })
+  async getByGenre(
+    @Param('genre') genre: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.seriesService.getByCategory(genre, page || 1, limit || 20);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Get series by ID' })
   async findById(@Param('id') id: string) {
     return this.seriesService.findById(id);
+  }
+
+  @Get(':id/episodes')
+  @ApiOperation({ summary: 'Get episodes for a series (alias for mobile)' })
+  async getSeriesEpisodes(@Param('id') id: string, @Query('season') season?: number) {
+    return this.episodesService.getEpisodesForSeries(id, season);
   }
 }

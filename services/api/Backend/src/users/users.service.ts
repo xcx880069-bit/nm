@@ -179,4 +179,42 @@ export class UsersService {
 
     return { message: 'Notifications marked as read' };
   }
+
+  async deleteAccount(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    await this.prisma.$transaction([
+      this.prisma.watchHistory.deleteMany({ where: { userId } }),
+      this.prisma.watchlist.deleteMany({ where: { userId } }),
+      this.prisma.like.deleteMany({ where: { userId } }),
+      this.prisma.notification.deleteMany({ where: { userId } }),
+      this.prisma.transaction.deleteMany({ where: { userId } }),
+      this.prisma.user.delete({ where: { id: userId } }),
+    ]);
+
+    return { message: 'Account deleted successfully' };
+  }
+
+  async getUserStats(userId: string) {
+    const [watchedCount, savedCount, likedCount, totalCoins] = await Promise.all([
+      this.prisma.watchHistory.count({ where: { userId } }),
+      this.prisma.watchlist.count({ where: { userId } }),
+      this.prisma.like.count({ where: { userId } }),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { coins: true },
+      }),
+    ]);
+
+    return {
+      watched: watchedCount,
+      saved: savedCount,
+      liked: likedCount,
+      completed: 0,
+      coins: totalCoins?.coins ?? 0,
+    };
+  }
 }

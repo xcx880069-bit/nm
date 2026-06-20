@@ -3,7 +3,8 @@ import colors from "@theme/colors";
 
 export function useColors() {
   const scheme = useColorScheme();
-  return { ...colors.light, radius: colors.radius };
+  const palette = scheme === 'light' ? colors.light : colors.dark;
+  return { ...palette, radius: colors.radius };
 }
 
 export const fonts = {

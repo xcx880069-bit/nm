@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  Put,
   Patch,
   Post,
   Delete,
@@ -32,6 +33,44 @@ export class UsersController {
   @ApiOperation({ summary: 'Update profile' })
   async updateProfile(@Req() req: any, @Body() dto: UpdateProfileDto) {
     return this.usersService.updateProfile(req.user.id, dto);
+  }
+
+  @Put('me')
+  @ApiOperation({ summary: 'Update profile (PUT alias for mobile)' })
+  async updateProfilePut(@Req() req: any, @Body() dto: UpdateProfileDto) {
+    return this.usersService.updateProfile(req.user.id, dto);
+  }
+
+  @Delete('me')
+  @ApiOperation({ summary: 'Delete user account' })
+  async deleteAccount(@Req() req: any) {
+    return this.usersService.deleteAccount(req.user.id);
+  }
+
+  @Get('me/history')
+  @ApiOperation({ summary: 'Get watch history (alias for mobile)' })
+  async getWatchHistoryAlias(
+    @Req() req: any,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.usersService.getWatchHistory(req.user.id, page || 1, limit || 20);
+  }
+
+  @Get('me/likes')
+  @ApiOperation({ summary: 'Get likes (alias for mobile)' })
+  async getLikesAlias(
+    @Req() req: any,
+    @Query('page') _page?: number,
+    @Query('limit') _limit?: number,
+  ) {
+    return this.usersService.getLikes(req.user.id);
+  }
+
+  @Get('me/stats')
+  @ApiOperation({ summary: 'Get user statistics' })
+  async getStats(@Req() req: any) {
+    return this.usersService.getUserStats(req.user.id);
   }
 
   @Get('watch-history')

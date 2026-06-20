@@ -23,6 +23,16 @@ export class CoinsController {
     return this.coinsService.getTransactionHistory(req.user.id, page || 1, limit || 50);
   }
 
+  @Get('transactions')
+  @ApiOperation({ summary: 'Get transaction history (alias for mobile)' })
+  async getTransactions(
+    @Req() req: any,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.coinsService.getTransactionHistory(req.user.id, page || 1, limit || 50);
+  }
+
   @Get('packages')
   @ApiOperation({ summary: 'Get available coin packages' })
   async getPackages() {
