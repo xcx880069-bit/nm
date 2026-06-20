@@ -5,11 +5,14 @@ import { PrismaService } from '../prisma/prisma.service';
 export class NotificationsService {
   constructor(private prisma: PrismaService) {}
 
-  async getUserNotifications(userId: string, options: {
-    page?: number;
-    limit?: number;
-    unreadOnly?: boolean;
-  }) {
+  async getUserNotifications(
+    userId: string,
+    options: {
+      page?: number;
+      limit?: number;
+      unreadOnly?: boolean;
+    },
+  ) {
     const { page = 1, limit = 50, unreadOnly = false } = options;
     const cappedLimit = Math.min(Math.max(1, limit), 100);
     const skip = (page - 1) * cappedLimit;
@@ -82,14 +85,17 @@ export class NotificationsService {
     });
   }
 
-  async sendToUser(userId: string, notification: {
-    type: string;
-    title: string;
-    titleAr?: string;
-    body: string;
-    bodyAr?: string;
-    data?: any;
-  }) {
+  async sendToUser(
+    userId: string,
+    notification: {
+      type: string;
+      title: string;
+      titleAr?: string;
+      body: string;
+      bodyAr?: string;
+      data?: any;
+    },
+  ) {
     const created = await this.createNotification({
       userId,
       ...notification,
@@ -101,14 +107,17 @@ export class NotificationsService {
     return created;
   }
 
-  async broadcastToUsers(userIds: string[], notification: {
-    type: string;
-    title: string;
-    titleAr?: string;
-    body: string;
-    bodyAr?: string;
-    data?: any;
-  }) {
+  async broadcastToUsers(
+    userIds: string[],
+    notification: {
+      type: string;
+      title: string;
+      titleAr?: string;
+      body: string;
+      bodyAr?: string;
+      data?: any;
+    },
+  ) {
     const notifications = userIds.map((userId) => ({
       userId,
       type: notification.type as any,

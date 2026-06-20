@@ -42,7 +42,11 @@ export class SeriesController {
 
   @Get('search')
   @ApiOperation({ summary: 'Search series' })
-  async search(@Query('q') query: string, @Query('page') page?: number, @Query('limit') limit?: number) {
+  async search(
+    @Query('q') query: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
     return this.seriesService.search(query, page || 1, limit || 20);
   }
 

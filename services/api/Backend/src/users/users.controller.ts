@@ -1,4 +1,15 @@
-import { Controller, Get, Patch, Post, Delete, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+  Req,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -25,7 +36,11 @@ export class UsersController {
 
   @Get('watch-history')
   @ApiOperation({ summary: 'Get watch history' })
-  async getWatchHistory(@Req() req: any, @Query('page') page?: number, @Query('limit') limit?: number) {
+  async getWatchHistory(
+    @Req() req: any,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
     return this.usersService.getWatchHistory(req.user.id, page || 1, limit || 20);
   }
 
@@ -61,7 +76,11 @@ export class UsersController {
 
   @Get('notifications')
   @ApiOperation({ summary: 'Get notifications' })
-  async getNotifications(@Req() req: any, @Query('page') page?: number, @Query('limit') limit?: number) {
+  async getNotifications(
+    @Req() req: any,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
     return this.usersService.getNotifications(req.user.id, page || 1, limit || 50);
   }
 

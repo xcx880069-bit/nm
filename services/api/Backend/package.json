@@ -43,7 +43,9 @@
     "passport-local": "^1.0.0",
     "reflect-metadata": "^0.2.1",
     "rxjs": "^7.8.1",
-    "socket.io": "^4.6.1"
+    "socket.io": "^4.6.1",
+    "helmet": "^7.1.0",
+    "compression": "^1.7.4"
   },
   "devDependencies": {
     "@nestjs/cli": "^10.3.0",
@@ -69,6 +71,7 @@
     "ts-loader": "^9.5.1",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
+    "@types/compression": "^1.7.5",
     "typescript": "^5.3.3"
   },
   "jest": {

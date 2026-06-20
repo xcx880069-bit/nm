@@ -39,7 +39,10 @@ export class UsersService {
     return sanitized;
   }
 
-  async updateProfile(userId: string, data: { username?: string; avatar?: string; phone?: string }) {
+  async updateProfile(
+    userId: string,
+    data: { username?: string; avatar?: string; phone?: string },
+  ) {
     // Check username uniqueness if being updated
     if (data.username) {
       const existing = await this.prisma.user.findFirst({

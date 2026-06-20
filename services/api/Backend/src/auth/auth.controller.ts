@@ -3,7 +3,14 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagg
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
-import { RegisterDto, LoginDto, RefreshTokenDto, ChangePasswordDto, SendOtpDto, VerifyOtpDto } from './dto/auth.dto';
+import {
+  RegisterDto,
+  LoginDto,
+  RefreshTokenDto,
+  ChangePasswordDto,
+  SendOtpDto,
+  VerifyOtpDto,
+} from './dto/auth.dto';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -28,6 +35,31 @@ export class AuthController {
   async login(@Body() dto: LoginDto, @Req() req: any) {
     const ipAddress = req.ip || req.connection?.remoteAddress;
     return this.authService.login(dto, ipAddress);
+  }
+
+  @Post('sign-in')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 900000 } })
+  @ApiOperation({ summary: 'User login (alias for mobile)' })
+  async signIn(@Body() dto: LoginDto, @Req() req: any) {
+    const ipAddress = req.ip || req.connection?.remoteAddress;
+    return this.authService.login(dto, ipAddress);
+  }
+
+  @Post('sign-up')
+  @Throttle({ default: { limit: 5, ttl: 900000 } })
+  @ApiOperation({ summary: 'Register (alias for mobile)' })
+  async signUp(@Body() dto: RegisterDto) {
+    return this.authService.register(dto);
+  }
+
+  @Post('sign-out')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Logout (alias for mobile)' })
+  async signOut(@Body() dto: RefreshTokenDto) {
+    return this.authService.logout(dto.refreshToken);
   }
 
   @Post('refresh')
@@ -72,6 +104,21 @@ export class AuthController {
   @ApiResponse({ status: 200, description: 'OTP verified' })
   async verifyOtp(@Body() dto: VerifyOtpDto) {
     return this.authService.verifyOtp(dto.email, dto.code);
+  }
+
+  @Post('verify-otp')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Verify OTP (alias for mobile)' })
+  async verifyOtpAlias(@Body() dto: VerifyOtpDto) {
+    return this.authService.verifyOtp(dto.email, dto.code);
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 3, ttl: 3600000 } })
+  @ApiOperation({ summary: 'Send password reset OTP' })
+  async forgotPassword(@Body() dto: SendOtpDto) {
+    return this.authService.sendOtp(dto.email, 'reset');
   }
 
   @Get('me')

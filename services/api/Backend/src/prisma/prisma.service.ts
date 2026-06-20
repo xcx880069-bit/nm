@@ -5,9 +5,10 @@ import { PrismaClient } from '@prisma/client';
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   constructor() {
     super({
-      log: process.env.NODE_ENV === 'development' 
-        ? ['query', 'info', 'warn', 'error'] 
-        : ['warn', 'error'],
+      log:
+        process.env.NODE_ENV === 'development'
+          ? ['query', 'info', 'warn', 'error']
+          : ['warn', 'error'],
     });
   }
 
@@ -26,11 +27,11 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     if (process.env.NODE_ENV === 'production') {
       throw new Error('cleanDatabase is not allowed in production');
     }
-    
+
     const models = Reflect.ownKeys(this).filter(
-      (key) => typeof key === 'string' && !key.startsWith('_') && !key.startsWith('$')
+      (key) => typeof key === 'string' && !key.startsWith('_') && !key.startsWith('$'),
     );
-    
+
     return Promise.all(
       models.map((modelKey) => {
         const model = this[modelKey as string];
@@ -38,7 +39,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
           return model.deleteMany();
         }
         return Promise.resolve();
-      })
+      }),
     );
   }
 }

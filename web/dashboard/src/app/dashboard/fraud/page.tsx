@@ -224,13 +224,19 @@ export default function FraudDashboard() {
               <h2 className="text-xl font-bold">التنبيهات الأخيرة</h2>
               <div className="flex gap-2">
                 <Filter size={16} className="text-gray-400" />
-                {['all', 'critical', 'pending', 'COIN_FRAUD', 'VPN_DETECTED'].map((f) => (
+                {[
+                  { key: 'all', label: 'الكل' },
+                  { key: 'critical', label: 'حرج' },
+                  { key: 'pending', label: 'قيد المراجعة' },
+                  { key: 'COIN_FRAUD', label: 'احتيال عملات' },
+                  { key: 'VPN_DETECTED', label: 'VPN' },
+                ].map((f) => (
                   <button
-                    key={f}
-                    onClick={() => setFilter(f)}
-                    className={`px-3 py-1 rounded text-sm ${filter === f ? 'bg-blue-600' : 'bg-gray-700'}`}
+                    key={f.key}
+                    onClick={() => setFilter(f.key)}
+                    className={`px-3 py-1 rounded text-sm ${filter === f.key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
                   >
-                    {f === 'all' ? 'الكل' : f === 'critical' ? 'حرج' : f}
+                    {f.label}
                   </button>
                 ))}
               </div>

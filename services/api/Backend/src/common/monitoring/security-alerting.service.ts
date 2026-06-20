@@ -69,18 +69,15 @@ export class SecurityAlertingService {
     try {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const Sentry = await (import('@sentry/node' as string) as Promise<any>);
-      Sentry.captureMessage(
-        `[${alert.severity.toUpperCase()}] ${alert.message}`,
-        {
-          level: this.severityToSentryLevel(alert.severity),
-          extra: {
-            type: alert.type,
-            userId: alert.userId,
-            ipAddress: alert.ipAddress,
-            metadata: alert.metadata,
-          },
-        }
-      );
+      Sentry.captureMessage(`[${alert.severity.toUpperCase()}] ${alert.message}`, {
+        level: this.severityToSentryLevel(alert.severity),
+        extra: {
+          type: alert.type,
+          userId: alert.userId,
+          ipAddress: alert.ipAddress,
+          metadata: alert.metadata,
+        },
+      });
     } catch (error) {
       console.error('Failed to send alert to Sentry:', error);
     }
@@ -150,11 +147,7 @@ export class SecurityAlertingService {
           title: `[${alert.severity.toUpperCase()}] ${alert.type}`,
           text: alert.message,
           alert_type: this.severityToDatadogType(alert.severity),
-          tags: [
-            `severity:${alert.severity}`,
-            `type:${alert.type}`,
-            'security:true',
-          ],
+          tags: [`severity:${alert.severity}`, `type:${alert.type}`, 'security:true'],
           source: 'hoxbox-api',
         }),
       });
@@ -168,17 +161,20 @@ export class SecurityAlertingService {
    */
   private async logToDatabase(alert: SecurityAlert): Promise<void> {
     // This would log to a SIEM database or Elasticsearch
-    console.log('[SIEM]', JSON.stringify({
-      '@timestamp': alert.timestamp.toISOString(),
-      'event.kind': 'alert',
-      'event.category': 'security',
-      'event.type': alert.type,
-      'log.level': alert.severity,
-      'message': alert.message,
-      'source.ip': alert.ipAddress,
-      'user.id': alert.userId,
-      ...alert.metadata,
-    }));
+    console.log(
+      '[SIEM]',
+      JSON.stringify({
+        '@timestamp': alert.timestamp.toISOString(),
+        'event.kind': 'alert',
+        'event.category': 'security',
+        'event.type': alert.type,
+        'log.level': alert.severity,
+        message: alert.message,
+        'source.ip': alert.ipAddress,
+        'user.id': alert.userId,
+        ...alert.metadata,
+      }),
+    );
   }
 
   private formatSlackMessage(alert: SecurityAlert): string {
@@ -217,7 +213,7 @@ export const createAlert = (
   type: AlertType,
   severity: AlertSeverity,
   message: string,
-  metadata?: { userId?: string; ipAddress?: string }
+  metadata?: { userId?: string; ipAddress?: string },
 ): SecurityAlert => ({
   type,
   severity,
@@ -229,19 +225,17 @@ export const createAlert = (
 
 // Predefined alert creators
 export const alertBruteForce = (ipAddress: string, userId?: string) =>
-  createAlert(
-    AlertType.BRUTE_FORCE,
-    AlertSeverity.HIGH,
-    `Brute force detected from ${ipAddress}`,
-    { ipAddress, userId }
-  );
+  createAlert(AlertType.BRUTE_FORCE, AlertSeverity.HIGH, `Brute force detected from ${ipAddress}`, {
+    ipAddress,
+    userId,
+  });
 
 export const alertVpnDetected = (ipAddress: string, userId?: string) =>
   createAlert(
     AlertType.VPN_DETECTED,
     AlertSeverity.MEDIUM,
     `VPN/Proxy detected from ${ipAddress}`,
-    { ipAddress, userId }
+    { ipAddress, userId },
   );
 
 export const alertSuspiciousLogin = (ipAddress: string, userId: string, location: string) =>
@@ -249,7 +243,7 @@ export const alertSuspiciousLogin = (ipAddress: string, userId: string, location
     AlertType.SUSPICIOUS_LOGIN,
     AlertSeverity.HIGH,
     `Suspicious login from ${location} (${ipAddress})`,
-    { ipAddress, userId }
+    { ipAddress, userId },
   );
 
 export const alertInjectionAttempt = (ipAddress: string, payload: string) =>
@@ -257,7 +251,7 @@ export const alertInjectionAttempt = (ipAddress: string, payload: string) =>
     AlertType.INJECTION_ATTEMPT,
     AlertSeverity.CRITICAL,
     `Injection attempt detected: ${payload.substring(0, 100)}`,
-    { ipAddress }
+    { ipAddress },
   );
 
 export const alertPaymentFraud = (userId: string, amount: number) =>
@@ -265,5 +259,5 @@ export const alertPaymentFraud = (userId: string, amount: number) =>
     AlertType.PAYMENT_FRAUD,
     AlertSeverity.HIGH,
     `Potential payment fraud: ${amount} coins attempt`,
-    { userId }
+    { userId },
   );

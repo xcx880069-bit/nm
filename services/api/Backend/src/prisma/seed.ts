@@ -58,7 +58,7 @@ async function main() {
 
   // Create sample series
   const dramaCategory = await prisma.category.findUnique({ where: { slug: 'drama' } });
-  
+
   const series = await prisma.series.create({
     data: {
       title: 'The Crown',

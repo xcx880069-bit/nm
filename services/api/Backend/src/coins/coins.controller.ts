@@ -19,11 +19,7 @@ export class CoinsController {
 
   @Get('history')
   @ApiOperation({ summary: 'Get transaction history' })
-  async getHistory(
-    @Req() req: any,
-    @Query('page') page?: number,
-    @Query('limit') limit?: number,
-  ) {
+  async getHistory(@Req() req: any, @Query('page') page?: number, @Query('limit') limit?: number) {
     return this.coinsService.getTransactionHistory(req.user.id, page || 1, limit || 50);
   }
 

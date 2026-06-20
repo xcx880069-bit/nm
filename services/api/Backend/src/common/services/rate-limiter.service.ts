@@ -41,9 +41,11 @@ export class RateLimiterService {
   }
 
   async resetLimit(key: string) {
-    await this.prisma.rateLimitEntry.delete({
-      where: { key },
-    }).catch(() => {});
+    await this.prisma.rateLimitEntry
+      .delete({
+        where: { key },
+      })
+      .catch(() => {});
   }
 
   async getRemainingRequests(key: string, limit: number): Promise<number> {

@@ -31,7 +31,8 @@ export const WAF_CONFIG = {
       id: 'SQLI-001',
       name: 'SQL Injection Detection',
       action: 'block' as const,
-      expression: '(lower(http.request.body) contains "select * from") or (lower(http.request.body) contains "union select")',
+      expression:
+        '(lower(http.request.body) contains "select * from") or (lower(http.request.body) contains "union select")',
       enabled: true,
     },
   ],

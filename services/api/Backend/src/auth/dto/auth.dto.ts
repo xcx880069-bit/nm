@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength, MaxLength, IsOptional } from 'class-validator';
+import { IsEmail, IsString, MinLength, MaxLength, IsOptional, Matches } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RegisterDto {
@@ -12,15 +12,19 @@ export class RegisterDto {
   @MaxLength(30)
   username: string;
 
-  @ApiProperty({ example: 'password123' })
+  @ApiProperty({ example: 'StrongPass123!' })
   @IsString()
-  @MinLength(6)
+  @MinLength(12)
   @MaxLength(100)
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])/, {
+    message: 'Password must contain uppercase, lowercase, number, and special character',
+  })
   password: string;
 
   @ApiPropertyOptional({ example: '+201001234567' })
   @IsOptional()
   @IsString()
+  @Matches(/^\+[1-9]\d{6,14}$/, { message: 'Invalid phone number format' })
   phone?: string;
 }
 
@@ -47,8 +51,11 @@ export class ChangePasswordDto {
 
   @ApiProperty()
   @IsString()
-  @MinLength(6)
+  @MinLength(12)
   @MaxLength(100)
+  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*])/, {
+    message: 'Password must contain uppercase, lowercase, number, and special character',
+  })
   newPassword: string;
 }
 

@@ -79,7 +79,6 @@ export class AuthSecurityService {
       }
 
       return { valid: true, payload };
-
     } catch (error: any) {
       if (error.name === 'TokenExpiredError') {
         return { valid: false, error: 'Token expired' };
@@ -93,7 +92,11 @@ export class AuthSecurityService {
 
   // ============= TOKEN GENERATION =============
 
-  async generateTokens(userId: string, email: string, role: string = 'user'): Promise<{
+  async generateTokens(
+    userId: string,
+    email: string,
+    role: string = 'user',
+  ): Promise<{
     accessToken: string;
     refreshToken: string;
     expiresIn: number;
@@ -157,7 +160,7 @@ export class AuthSecurityService {
 
   async revokeToken(jti: string): Promise<boolean> {
     await this.cacheService.set(`revoked:${jti}`, '1', 86400);
-    
+
     // Also revoke in database
     await this.prisma.refreshToken.updateMany({
       where: { token: { contains: jti } },
@@ -191,7 +194,11 @@ export class AuthSecurityService {
 
   // ============= LOGIN SECURITY =============
 
-  async recordLoginAttempt(email: string, success: boolean, ipAddress?: string): Promise<{
+  async recordLoginAttempt(
+    email: string,
+    success: boolean,
+    ipAddress?: string,
+  ): Promise<{
     blocked: boolean;
     attemptsRemaining: number;
   }> {
@@ -244,10 +251,7 @@ export class AuthSecurityService {
     await this.invalidateAllUserTokens(userId);
   }
 
-  private async wasPasswordChangedAfter(
-    userId: string,
-    date: Date,
-  ): Promise<boolean> {
+  private async wasPasswordChangedAfter(userId: string, date: Date): Promise<boolean> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { passwordChangedAt: true },
@@ -266,7 +270,10 @@ export class AuthSecurityService {
     return `${Date.now()}-${Math.random().toString(36).substr(2, 16)}`;
   }
 
-  private async storeToken(key: string, tokenData: { userId: string; expiresAt: number }): Promise<void> {
+  private async storeToken(
+    key: string,
+    tokenData: { userId: string; expiresAt: number },
+  ): Promise<void> {
     await this.cacheService.set(key, tokenData, 86400);
   }
 

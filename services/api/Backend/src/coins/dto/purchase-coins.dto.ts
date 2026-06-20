@@ -6,7 +6,10 @@ export class PurchaseCoinsDto {
   @IsString()
   packageId: string;
 
-  @ApiPropertyOptional({ example: 'pi_3abc123', description: 'Payment intent ID from payment provider' })
+  @ApiPropertyOptional({
+    example: 'pi_3abc123',
+    description: 'Payment intent ID from payment provider',
+  })
   @IsOptional()
   @IsString()
   paymentIntentId?: string;
