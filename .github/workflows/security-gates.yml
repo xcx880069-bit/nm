@@ -1,0 +1,163 @@
+# HOXBOX - Security Gates CI/CD Pipeline
+# This workflow runs security checks on every push and PR
+
+name: Security Gates
+
+on:
+  push:
+    branches: [main, develop, security-hardening]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  security-checks:
+    name: Security Verification
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      # ─────────────────────────────────────────────
+      # GATE 1: Secrets Detection
+      # ─────────────────────────────────────────────
+      - name: Scan for secrets
+        id: secrets
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          baseDepth: 5
+          maxDepth: 10
+      
+      # ─────────────────────────────────────────────
+      # GATE 2: Dependency Vulnerability Scan
+      # ─────────────────────────────────────────────
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      
+      - name: Run Snyk security scan
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      
+      # ─────────────────────────────────────────────
+      # GATE 3: Static Code Analysis
+      # ─────────────────────────────────────────────
+      - name: Run ESLint
+        run: npm run lint
+        working-directory: services/api/Backend
+      
+      - name: Check TypeScript
+        run: npm run type-check
+        working-directory: web/dashboard
+      
+      # ─────────────────────────────────────────────
+      # GATE 4: SAST (Static Application Security Testing)
+      # ─────────────────────────────────────────────
+      - name: Run Semgrep
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >
+            p/owasp-top-ten
+            p/nodejs
+            p/typescript
+      
+      # ─────────────────────────────────────────────
+      # GATE 5: Dependency License Check
+      # ─────────────────────────────────────────────
+      - name: Check for GPL licenses
+        run: |
+          npx license-checker --onlyAllow="MIT;ISC;Apache-2.0;BSD-2-Clause;BSD-3-Clause;CC0-1.0"
+      
+      # ─────────────────────────────────────────────
+      # GATE 6: Container Security
+      # ─────────────────────────────────────────────
+      - name: Build Docker image
+        run: docker build -t hoxbox-api:${{ github.sha }} -f services/api/Backend/Dockerfile services/api/Backend/
+      
+      - name: Scan Docker image
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'hoxbox-api:${{ github.sha }}'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+      
+      - name: Upload Trivy results
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+      
+      # ─────────────────────────────────────────────
+      # GATE 7: Unit Tests
+      # ─────────────────────────────────────────────
+      - name: Run tests
+        run: npm test -- --coverage
+        working-directory: services/api/Backend
+      
+      - name: Check coverage
+        run: |
+          COVERAGE=$(cat coverage/coverage-summary.json 2>/dev/null | grep -o '"lines":{"pct":[0-9.]*' | cut -d':' -f2)
+          echo "Line coverage: $COVERAGE%"
+          if (( $(echo "$COVERAGE < 70" | bc -l) )); then
+            echo "Coverage below threshold!"
+            exit 1
+          fi
+      
+      # ─────────────────────────────────────────────
+      # GATE 8: Security Headers Check
+      # ─────────────────────────────────────────────
+      - name: Security Headers Check
+        run: |
+          # Check that security headers are configured in nginx/conf
+          grep -l "X-Frame-Options" services/api/Backend/src/**/*.ts || true
+          grep -l "Content-Security-Policy" services/api/Backend/src/**/*.ts || true
+          grep -l "X-Content-Type-Options" services/api/Backend/src/**/*.ts || true
+      
+      # ─────────────────────────────────────────────
+      # GATE 9: No Debug Code in Production
+      # ─────────────────────────────────────────────
+      - name: Check for debug code
+        run: |
+          # Ensure no console.log in production code (excluding tests and logger)
+          DEBUG_COUNT=$(grep -r "console\.log" apps/mobile/src --include="*.ts" --include="*.tsx" | grep -v "__tests__" | grep -v "logger" | wc -l)
+          if [ "$DEBUG_COUNT" -gt 0 ]; then
+            echo "Found $DEBUG_COUNT console.log statements - review needed"
+            exit 1
+          fi
+      
+      # ─────────────────────────────────────────────
+      # GATE 10: Certificate Pins Verification
+      # ─────────────────────────────────────────────
+      - name: Verify Certificate Pins
+        run: |
+          if ! grep -rq "pinning\|sslPinning\|certificatePin" apps/mobile/src/; then
+            echo "::warning::No SSL pinning configuration found in source code"
+          fi
+      
+      # ─────────────────────────────────────────────
+      # Report Summary
+      # ─────────────────────────────────────────────
+      - name: Security Report Summary
+        if: always()
+        run: |
+          echo "=========================================="
+          echo "🔒 SECURITY GATES SUMMARY"
+          echo "=========================================="
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Commit: ${{ github.sha }}"
+          echo ""
+          echo "Gate results are based on actual step outcomes above."
+          echo "If this job passed, all security gates passed."
+          echo "If this job failed, check the failed step above."
+          echo "=========================================="

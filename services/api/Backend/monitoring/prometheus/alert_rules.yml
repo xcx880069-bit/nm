@@ -1,0 +1,108 @@
+# HOXBOX - Prometheus Alerting Rules
+# Basic alert rules for the HOXBOX IPTV Platform
+
+groups:
+  # ============ API Health Alerts ============
+  - name: hoxbox_api_health
+    rules:
+      - alert: APIHighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="hoxbox-api",status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="hoxbox-api"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: "HOXBOX API high error rate"
+          description: "API error rate is {{ $value | humanizePercentage }} (threshold: 5%). More than 5% of requests are returning 5xx errors."
+
+      - alert: APIHighLatency
+        expr: |
+          histogram_quantile(0.95, 
+            rate(http_request_duration_seconds_bucket{job="hoxbox-api"}[5m])
+          ) > 2
+        for: 5m
+        labels:
+          severity: warning
+          service: api
+        annotations:
+          summary: "HOXBOX API high latency"
+          description: "API p95 latency is {{ $value }}s (threshold: 2s). Requests are taking too long."
+
+      - alert: APINoMetrics
+        expr: |
+          up{job="hoxbox-api"} == 0
+        for: 3m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: "HOXBOX API is down"
+          description: "No metrics received from the API for more than 3 minutes. The service may be down."
+
+  # ============ Security Alerts ============
+  - name: hoxbox_security
+    rules:
+      - alert: HighFailedLoginRate
+        expr: |
+          rate(http_requests_total{job="hoxbox-api",path="/api/v1/auth/login",status="401"}[5m]) > 1
+        for: 5m
+        labels:
+          severity: warning
+          service: api
+          category: security
+        annotations:
+          summary: "High rate of failed login attempts"
+          description: "Failed login rate is {{ $value }} per second. Possible brute force attack."
+
+      - alert: PossibleBruteForceAttack
+        expr: |
+          rate(http_requests_total{job="hoxbox-api",path="/api/v1/auth/login",status="401"}[10m]) > 5
+        for: 2m
+        labels:
+          severity: critical
+          service: api
+          category: security
+        annotations:
+          summary: "Possible brute force attack detected"
+          description: "Sustained high rate of failed logins ({{ $value }}/s) over 10 minutes. Immediate investigation required."
+
+  # ============ Infrastructure Alerts ============
+  - name: hoxbox_infrastructure
+    rules:
+      - alert: HighMemoryUsage
+        expr: |
+          process_resident_memory_bytes{job="hoxbox-api"} > 1073741824
+        for: 10m
+        labels:
+          severity: warning
+          service: api
+        annotations:
+          summary: "HOXBOX API high memory usage"
+          description: "API memory usage is {{ $value | humanize }}B (threshold: 1GB). Possible memory leak."
+
+      - alert: RedisDown
+        expr: |
+          up{job="redis"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis is down"
+          description: "Redis instance is not responding. Cache and session functionality will be degraded."
+
+      - alert: PostgreSQLDown
+        expr: |
+          up{job="postgresql"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: postgres
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL instance is not responding. The API will not be able to serve data."

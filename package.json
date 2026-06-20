@@ -1,0 +1,35 @@
+{
+  "name": "hoxbox-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HOXBOX IPTV Platform Monorepo",
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "install:all": "npm install --prefix services/api/Backend && npm install --prefix web/dashboard && npm install --prefix apps/mobile",
+    "build:backend": "npm run build --prefix services/api/Backend",
+    "build:dashboard": "npm run build --prefix web/dashboard",
+    "build:all": "npm run build:backend && npm run build:dashboard",
+    "test:backend": "npm test --prefix services/api/Backend",
+    "test:dashboard": "npm test --prefix web/dashboard",
+    "test:mobile": "npm test --prefix apps/mobile",
+    "test:all": "npm run test:backend && npm run test:dashboard && npm run test:mobile",
+    "lint:backend": "npm run lint --prefix services/api/Backend",
+    "lint:dashboard": "npm run lint --prefix web/dashboard",
+    "lint:mobile": "npm run lint --prefix apps/mobile",
+    "dev:backend": "npm run start:dev --prefix services/api/Backend",
+    "dev:dashboard": "npm run dev --prefix web/dashboard",
+    "dev:mobile": "npm start --prefix apps/mobile",
+    "prisma:generate": "npm run prisma:generate --prefix services/api/Backend",
+    "prisma:migrate": "npm run prisma:migrate --prefix services/api/Backend",
+    "prisma:seed": "npm run prisma:seed --prefix services/api/Backend",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "setup": "npm run install:all && npm run prisma:generate"
+  },
+  "devDependencies": {
+    "eslint-plugin-security": "^4.0.1"
+  }
+}

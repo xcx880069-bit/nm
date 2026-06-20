@@ -1,0 +1,10 @@
+[[artifacts]]
+  id = "hoxbox"
+  kind = "expo"
+  title = "HOXBOX"
+  previewPath = "/hoxbox"
+
+[[artifacts.services]]
+  name = "expo"
+  localPort = 8099
+  paths = ["/hoxbox"]

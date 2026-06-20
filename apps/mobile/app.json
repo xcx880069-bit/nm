@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "HoxBox",
+    "slug": "hoxbox",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/hoxbox-logo-transparent.png",
+    "scheme": "hoxbox",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/hoxbox-logo-transparent.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.hoxbox.app",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "نحتاج إذنك لتحديث صورة ملفك الشخصي",
+        "NSCameraUsageDescription": "نحتاج إذنك لالتقاط صورة ملفك الشخصي",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": false
+        }
+      }
+    },
+    "android": {
+      "package": "com.hoxbox.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/hoxbox-logo-transparent.png",
+        "backgroundColor": "#000000"
+      },
+      "permissions": []
+    },
+    "web": {
+      "favicon": "./assets/images/hoxbox-logo-transparent.png",
+      "backgroundColor": "#000000",
+      "output": "single"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://hoxbox.app/"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "tsconfigPaths": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "5354386d-313e-45f2-880a-a8387618e1d1"
+      },
+      "router": {
+        "origin": "https://hoxbox.app/"
+      }
+    }
+  }
+}

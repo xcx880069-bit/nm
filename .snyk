@@ -1,0 +1,30 @@
+# Snyk Configuration
+# For automated vulnerability scanning
+
+version: v1
+omit:
+  - '**/node_modules/**'
+  - '**/__tests__/**'
+  - '**/*.spec.ts'
+  - '**/*.test.ts'
+
+# Monitor these paths
+monitor:
+  exclude:
+    - node_modules
+    - .expo
+    - dist
+    - build
+
+# Auto-fix settings
+fix:
+  autoPublicFix: true
+  autoDevFix: false
+
+# Severity threshold
+severity-threshold: high
+
+# Project settings
+project:
+  name: hoxbox-iptv
+  version: 1.0.0

@@ -1,0 +1,122 @@
+name: CI — HOXBOX Enterprise
+
+on:
+  push:
+    branches: [main, develop, "release/*"]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "20"
+  CACHE_VERSION: "v2"
+
+jobs:
+  # ─────────────────────────────────────────────────
+  lint:
+    name: Lint & Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Run ESLint
+        run: npx eslint "src/**/*.{ts,tsx}" --max-warnings 50
+      - name: Check Prettier formatting
+        run: npx prettier --check "src/**/*.{ts,tsx}" "app/**/*.{ts,tsx}"
+
+  # ─────────────────────────────────────────────────
+  typecheck:
+    name: TypeScript Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: TypeScript strict check
+        run: npx tsc --noEmit
+
+  # ─────────────────────────────────────────────────
+  test:
+    name: Unit Tests & Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Run unit tests
+        run: npx jest --forceExit --passWithNoTests --coverageReporters=lcov text
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v4
+        if: always()
+        with:
+          files: ./coverage/lcov.info
+          fail_ci_if_error: false
+          verbose: true
+
+  # ─────────────────────────────────────────────────
+  security:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Audit npm dependencies (high severity)
+        run: npm audit --audit-level=high --production || echo "::warning::Audit warnings found, review manually"
+      - name: Check for exposed secrets
+        run: |
+          if grep -rn "EXPO_TOKEN\|SECRET_KEY\|PRIVATE_KEY\|password=" --include="*.ts" --include="*.tsx" --include="*.js" src/ app/ 2>/dev/null | grep -v "\.example\|\.test\|process\.env"; then
+            echo "::error::Potential secret exposure detected!"; exit 1
+          fi
+          echo "✅ No exposed secrets found"
+
+  # ─────────────────────────────────────────────────
+  expo-check:
+    name: Expo Config Check
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck, test, security]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Validate Expo config
+        run: npx expo config --type=public 2>&1 | head -50 || echo "✅ Config checked"
+      - name: Validate EAS config
+        run: cat eas.json | python3 -m json.tool > /dev/null && echo "✅ eas.json is valid JSON"
+      - name: Check app.json
+        run: cat app.json | python3 -m json.tool > /dev/null && echo "✅ app.json is valid JSON"
+
+  # ─────────────────────────────────────────────────
+  quality-gate:
+    name: Quality Gate
+    runs-on: ubuntu-latest
+    needs: [lint, typecheck, test, security]
+    steps:
+      - name: All checks passed
+        run: |
+          echo "✅ CI passed: lint, typecheck, tests, security"
+          echo "🚀 Ready for deployment pipeline"

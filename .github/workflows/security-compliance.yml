@@ -1,0 +1,146 @@
+# HOXBOX - Security Compliance & Dependency Audit
+name: Security Compliance
+
+on:
+  schedule:
+    - cron: '0 0 * * 0'  # Weekly on Sunday
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  dependency-audit:
+    name: Dependency Security Audit
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+        working-directory: services/api/Backend
+      
+      # ─────────────────────────────────────────────
+      # CRITICAL: Secrets Removal Check
+      # ─────────────────────────────────────────────
+      - name: Check for secrets in code
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          baseDepth: 10
+          maxDepth: 15
+      
+      # ─────────────────────────────────────────────
+      # CRITICAL: No .env files in repo
+      # ─────────────────────────────────────────────
+      - name: Ensure no .env files in repo
+        run: |
+          ENV_FILES=$(find . -name ".env" -not -path "./node_modules/*" 2>/dev/null)
+          if [ -n "$ENV_FILES" ]; then
+            echo "❌ ERROR: .env files found in repository!"
+            echo "$ENV_FILES"
+            exit 1
+          fi
+          echo "✅ No .env files in repository"
+      
+      # ─────────────────────────────────────────────
+      # CRITICAL: Dependency Vulnerability Scan
+      # ─────────────────────────────────────────────
+      - name: NPM Audit
+        run: npm audit --audit-level=high
+        working-directory: services/api/Backend
+      
+      - name: Snyk Security Scan
+        uses: snyk/actions/node@master
+        with:
+          args: --severity-threshold=high --fail-on=all
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      
+      # ─────────────────────────────────────────────
+      # CRITICAL: License Compliance
+      # ─────────────────────────────────────────────
+      - name: License Check
+        run: |
+          npx license-checker \
+            --onlyAllow="MIT;ISC;Apache-2.0;BSD-2-Clause;BSD-3-Clause;CC0-1.0;Unlicense;WTFPL" \
+            --failOn="GPL;AGPL;LGPL;MPL;EPL;OSL"
+      
+      # ─────────────────────────────────────────────
+      # CRITICAL: Outdated Dependencies
+      # ─────────────────────────────────────────────
+      - name: Check for outdated dependencies
+        run: |
+          npx npm-check-updates --depth=0
+        continue-on-error: true
+      
+      # ─────────────────────────────────────────────
+      # SECURITY: Static Analysis
+      # ─────────────────────────────────────────────
+      - name: Run ESLint Security
+        run: npm run lint -- --quiet
+        working-directory: services/api/Backend
+      
+      - name: Semgrep SAST
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >
+            p/security-audit
+            p/secrets
+            p/typescript
+      
+      # ─────────────────────────────────────────────
+      # SECURITY: Docker Security
+      # ─────────────────────────────────────────────
+      - name: Build Docker
+        run: docker build -t hoxbox-api:${{ github.sha }} -f services/api/Backend/Dockerfile services/api/Backend/
+      
+      - name: Trivy Vulnerability Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'hoxbox-api:${{ github.sha }}'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+      
+      - name: Upload Trivy results
+        uses: github/codeql-action/upload-sarif@v2
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+      
+      # ─────────────────────────────────────────────
+      # SECURITY: Dependency Freeze Check
+      # ─────────────────────────────────────────────
+      - name: Verify package-lock.json
+        run: |
+          if [ -f package-lock.json ]; then
+            echo "✅ package-lock.json exists"
+            # Verify no changes to lock file in PR
+            git diff --name-only | grep -q "package-lock.json" && \
+              echo "⚠️  package-lock.json modified - verify changes"
+          fi
+      
+      # ─────────────────────────────────────────────
+      # REPORT: Security Summary
+      # ─────────────────────────────────────────────
+      - name: Generate Security Report
+        if: always()
+        run: |
+          echo "============================================"
+          echo "🔒 HOXBOX SECURITY COMPLIANCE REPORT"
+          echo "============================================"
+          echo ""
+          echo "Date: $(date)"
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Commit: ${{ github.sha }}"
+          echo ""
+          echo "If this job passed, all security checks passed."
+          echo "If this job failed, check the failed step above."
+          echo "============================================"

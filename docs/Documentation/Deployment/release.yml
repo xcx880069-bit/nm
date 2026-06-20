@@ -1,0 +1,152 @@
+name: Release — HOXBOX Enterprise
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Build platform"
+        required: true
+        default: "all"
+        type: choice
+        options: [all, android, ios]
+      profile:
+        description: "EAS build profile"
+        required: true
+        default: "production"
+        type: choice
+        options: [preview, staging, production]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "20"
+  EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+jobs:
+  # ─────────────────────────────────────────────────
+  validate:
+    name: Pre-Release Validation
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      profile: ${{ steps.profile.outputs.profile }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Run full validation
+        run: |
+          npx tsc --noEmit
+          npx jest --forceExit --passWithNoTests
+      - name: Extract version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "📦 Building version: $VERSION"
+      - name: Determine build profile
+        id: profile
+        run: |
+          if [[ "${{ github.event.inputs.profile }}" != "" ]]; then
+            echo "profile=${{ github.event.inputs.profile }}" >> $GITHUB_OUTPUT
+          else
+            echo "profile=production" >> $GITHUB_OUTPUT
+          fi
+
+  # ─────────────────────────────────────────────────
+  build-android:
+    name: Android Build (AAB)
+    runs-on: ubuntu-latest
+    needs: [validate]
+    if: github.event.inputs.platform == 'all' || github.event.inputs.platform == 'android' || github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+      - name: Install EAS CLI
+        run: npm install -g eas-cli@latest
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Build Android (EAS)
+        run: |
+          eas build \
+            --platform android \
+            --profile ${{ needs.validate.outputs.profile }} \
+            --non-interactive \
+            --no-wait
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+
+  # ─────────────────────────────────────────────────
+  build-ios:
+    name: iOS Build (IPA)
+    runs-on: macos-latest
+    needs: [validate]
+    if: github.event.inputs.platform == 'all' || github.event.inputs.platform == 'ios' || github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "npm"
+      - name: Install EAS CLI
+        run: npm install -g eas-cli@latest
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Build iOS (EAS)
+        run: |
+          eas build \
+            --platform ios \
+            --profile ${{ needs.validate.outputs.profile }} \
+            --non-interactive \
+            --no-wait
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+  # ─────────────────────────────────────────────────
+  github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    needs: [validate]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "HOXBOX v${{ needs.validate.outputs.version }}"
+          body: |
+            ## HOXBOX v${{ needs.validate.outputs.version }}
+
+            ### Build Info
+            - Platform: Android (AAB) + iOS (IPA)
+            - Profile: Production
+            - Build Date: ${{ github.event.head_commit.timestamp }}
+            - Commit: ${{ github.sha }}
+
+            ### Changelog
+            See [CHANGELOG.md](CHANGELOG.md) for full release notes.
+
+            ### Distribution
+            - Google Play: Submitted via EAS Submit
+            - Apple App Store: Submitted via EAS Submit
+          draft: false
+          prerelease: false
+          generate_release_notes: true

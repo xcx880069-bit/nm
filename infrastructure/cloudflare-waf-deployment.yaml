@@ -1,0 +1,123 @@
+# HOXBOX IPTV - Cloudflare WAF Deployment Configuration
+# Deploy via: terraform apply
+
+terraform {
+  required_providers {
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 4.0"
+    }
+  }
+}
+
+provider "cloudflare" {
+  api_token = var.cloudflare_api_token
+}
+
+variable "cloudflare_api_token" {
+  description = "Cloudflare API Token"
+  type        = string
+  sensitive   = true
+}
+
+variable "zone_id" {
+  description = "Cloudflare Zone ID"
+}
+
+# SQL Injection Protection
+resource "cloudflare_ruleset" "sql_injection" {
+  zone_id     = var.zone_id
+  name        = "HOXBOX - SQL Injection"
+  description = "Block SQL injection"
+  kind        = "zone"
+  phase       = "http_request_sanitize"
+
+  rules {
+    action = "block"
+    expression = "(lower(http.request.body) contains \"select * from\") or (lower(http.request.body) contains \"union select\") or (lower(http.request.body) contains \"drop table\")"
+    enabled = true
+  }
+}
+
+# XSS Protection
+resource "cloudflare_ruleset" "xss_protection" {
+  zone_id     = var.zone_id
+  name        = "HOXBOX - XSS"
+  description = "Block XSS"
+  kind        = "zone"
+  phase       = "http_request_sanitize"
+
+  rules {
+    action = "block"
+    expression = "(lower(http.request.body) contains \"<script\") or (http.request.body contains \"onerror=\")"
+    enabled = true
+  }
+}
+
+# Rate Limiting - API
+resource "cloudflare_rate_limit" "api_limit" {
+  zone_id     = var.zone_id
+  description = "API Rate Limit - 100/min"
+
+  match {
+    request {
+      url = "hoxbox.app/api/*"
+    }
+  }
+
+  count = 100
+  period = 60
+  action {
+    mode = "block"
+    timeout = 60
+  }
+}
+
+# Rate Limiting - Login
+resource "cloudflare_rate_limit" "login_limit" {
+  zone_id     = var.zone_id
+  description = "Login Rate Limit - 5/min"
+
+  match {
+    request {
+      url = "hoxbox.app/auth/login"
+    }
+  }
+
+  count = 5
+  period = 60
+  action {
+    mode = "block"
+    timeout = 300
+  }
+}
+
+# Security Headers
+resource "cloudflare_ruleset" "security_headers" {
+  zone_id     = var.zone_id
+  name        = "HOXBOX - Security Headers"
+  kind        = "zone"
+  phase       = "http_response_headers_transform"
+
+  rules {
+    action = "set_headers"
+    expression = "true"
+    enabled = true
+    headers {
+      name = "X-Frame-Options"
+      value = "SAMEORIGIN"
+    }
+    headers {
+      name = "X-Content-Type-Options"
+      value = "nosniff"
+    }
+    headers {
+      name = "X-XSS-Protection"
+      value = "1; mode=block"
+    }
+    headers {
+      name = "Strict-Transport-Security"
+      value = "max-age=31536000"
+    }
+  }
+}

@@ -1,0 +1,487 @@
+// HOXBOX Database Schema
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum Role {
+  USER
+  ADMIN
+  MODERATOR
+}
+
+enum TransactionType {
+  DAILY_BONUS
+  AD_WATCH
+  EPISODE_UNLOCK
+  PURCHASE
+  REFUND
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum NotificationType {
+  SYSTEM
+  SERIES_UPDATE
+  NEW_EPISODE
+  COINS_EARNED
+  ACCOUNT
+  PROMOTION
+}
+
+enum WatchStatus {
+  IN_PROGRESS
+  COMPLETED
+  DROPPED
+}
+
+enum UnlockMethod {
+  PURCHASE
+  AD_WATCH
+  SUBSCRIPTION
+  PROMOTION
+}
+
+// ==================== MODELS ====================
+
+model User {
+  id              String    @id @default(uuid())
+  email           String    @unique
+  username        String    @unique
+  password        String
+  phone           String?   @unique
+  avatar          String?
+  role            Role      @default(USER)
+  isActive        Boolean   @default(true)
+  isVerified      Boolean   @default(false)
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deletedAt       DateTime?
+
+  // Coin system
+  coins           Int       @default(0)
+
+  // Password change tracking
+  passwordChangedAt DateTime?
+
+  // Relations
+  watchHistory    WatchHistory[]
+  watchlist       Watchlist[]
+  likes           Like[]
+  ratings         Rating[]
+  transactions    Transaction[]
+  notifications   Notification[]
+  refreshTokens   RefreshToken[]
+  sessions        Session[]
+  otps            Otp[]
+  loginAttempts   LoginAttempt[]
+  tokens          UserToken[]
+  auditLogs       AuditLog[]
+
+  // Admin relations
+  reportedUsers   Report[]  @relation("ReportedBy")
+  seriesCreated   Series[]  @relation("CreatedBy")
+  episodesCreated Episode[] @relation("EpisodeCreatedBy")
+
+  @@index([email])
+  @@index([username])
+  @@index([phone])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@index([token])
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress    String?
+  userAgent    String?
+  deviceInfo   String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@index([userId])
+}
+
+model Series {
+  id            String      @id @default(uuid())
+  title         String
+  titleAr       String?
+  description   String?     @db.Text
+  descriptionAr String?     @db.Text
+  thumbnail     String?
+  banner        String?
+  releaseYear   Int?
+  rating        Float       @default(0)
+  viewCount     Int         @default(0)
+  isFeatured    Boolean     @default(false)
+  isPremium     Boolean     @default(false)
+  categoryId    String?
+  category      Category?   @relation(fields: [categoryId], references: [id])
+  createdById   String?
+  createdBy     User?       @relation("CreatedBy", fields: [createdById], references: [id])
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  publishedAt   DateTime?
+  deletedAt     DateTime?
+
+  // Relations
+  episodes      Episode[]
+  likes        Like[]
+  ratings      Rating[]
+  watchlist    Watchlist[]
+  watchHistory WatchHistory[]
+  reports      Report[]
+
+  @@index([title])
+  @@index([categoryId])
+  @@index([isFeatured])
+  @@index([isPremium])
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  nameAr    String?
+  slug      String   @unique
+  icon      String?
+  order     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  series    Series[]
+
+  @@index([slug])
+}
+
+model Episode {
+  id              String        @id @default(uuid())
+  seriesId        String
+  series         Series        @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  episodeNumber   Int
+  seasonNumber   Int           @default(1)
+  title           String
+  titleAr         String?
+  description     String?       @db.Text
+  descriptionAr   String?       @db.Text
+  thumbnail       String?
+  duration        Int?          // in seconds
+  streamUrl       String?
+  hlsUrl          String?
+  downloadUrl     String?
+  isPremium       Boolean       @default(false)
+  unlockCost      Int           @default(1000) // coins
+  releaseDate     DateTime?
+  createdById     String?
+  createdBy       User?         @relation("EpisodeCreatedBy", fields: [createdById], references: [id])
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  deletedAt       DateTime?
+
+  // Relations
+  watchHistory    WatchHistory[]
+  unlockRecords  UnlockRecord[]
+
+  @@unique([seriesId, episodeNumber, seasonNumber])
+  @@index([seriesId])
+  @@index([episodeNumber])
+}
+
+model WatchHistory {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seriesId  String
+  series    Series      @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  episodeId String
+  episode   Episode     @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  progress  Int         @default(0) // seconds watched
+  duration  Int?        // total episode duration
+  status    WatchStatus @default(IN_PROGRESS)
+  lastWatchedAt DateTime @default(now())
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([userId, episodeId])
+  @@index([userId])
+  @@index([seriesId])
+  @@index([lastWatchedAt])
+}
+
+model Watchlist {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seriesId  String
+  series    Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, seriesId])
+  @@index([userId])
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seriesId  String
+  series    Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, seriesId])
+  @@index([userId])
+  @@index([seriesId])
+}
+
+model Rating {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  seriesId  String
+  series    Series   @relation(fields: [seriesId], references: [id], onDelete: Cascade)
+  value     Int      // 1-5 stars
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, seriesId])
+  @@index([userId])
+  @@index([seriesId])
+}
+
+model Transaction {
+  id          String            @id @default(uuid())
+  userId      String
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        TransactionType
+  amount      Int
+  status      TransactionStatus @default(PENDING)
+  reference   String?           @unique
+  description String?
+  metadata    Json?
+  createdAt   DateTime          @default(now())
+  completedAt DateTime?
+
+  @@index([userId])
+  @@index([type])
+  @@index([createdAt])
+}
+
+model UnlockRecord {
+  id          String       @id @default(uuid())
+  userId      String
+  episodeId   String
+  episode     Episode      @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  method      UnlockMethod
+  coinsSpent  Int
+  createdAt   DateTime     @default(now())
+
+  @@index([userId])
+  @@index([episodeId])
+}
+
+model CoinBonus {
+  id          String   @id @default(uuid())
+  userId      String   @unique
+  lastClaimedAt DateTime?
+  streak      Int      @default(0)
+  totalEarned Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  titleAr   String?
+  body      String
+  bodyAr    String?
+  data      Json?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  @@index([userId])
+  @@index([isRead])
+  @@index([createdAt])
+}
+
+model Otp {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String?    @unique
+  phone     String?
+  code      String
+  type      String   // login, verify, reset-password
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([email])
+  @@index([phone])
+  @@index([code])
+}
+
+model Report {
+  id        String   @id @default(uuid())
+  reporterId String
+  reporter   User     @relation("ReportedBy", fields: [reporterId], references: [id])
+  seriesId   String?
+  series     Series?  @relation(fields: [seriesId], references: [id])
+  reason     String
+  details    String?  @db.Text
+  status     String   @default("pending") // pending, reviewed, resolved, dismissed
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([reporterId])
+  @@index([status])
+}
+
+model BlockedIp {
+  id        String   @id @default(uuid())
+  ipAddress String   @unique
+  reason    String?
+  blockedAt DateTime @default(now())
+  expiresAt DateTime?
+
+  @@index([ipAddress])
+}
+
+model VpnDetection {
+  id               String   @id @default(uuid())
+  ipAddress        String   @unique
+  isVpn            Boolean  @default(false)
+  isProxy          Boolean  @default(false)
+  isTor            Boolean  @default(false)
+  country          String?
+  riskScore        Int?
+  detectionMethods String[] @default([])
+  checkedAt        DateTime @default(now())
+
+  @@index([ipAddress])
+}
+
+// Rate limiting
+model RateLimitEntry {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  count     Int      @default(1)
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+}
+
+// Ads tracking
+model AdWatch {
+  id        String   @id @default(uuid())
+  userId    String
+  adId      String
+  coinsEarned Int    @default(10)
+  watchedAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([watchedAt])
+}
+
+// Analytics
+model SeriesView {
+  id        String   @id @default(uuid())
+  seriesId  String
+  date      DateTime @default(now()) @db.Date
+  views     Int      @default(1)
+  
+  @@unique([seriesId, date])
+  @@index([date])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  action    String
+  resource  String?
+  details   String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+model LoginAttempt {
+  id         String   @id @default(uuid())
+  userId     String?
+  email      String?
+  ipAddress  String
+  userAgent  String?
+  success    Boolean
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([email])
+  @@index([ipAddress])
+  @@index([createdAt])
+}
+
+model UserToken {
+  id           String   @id @default(uuid())
+  userId       String
+  token        String   @unique
+  type         String   // 'access', 'refresh'
+  expiresAt    DateTime
+  isRevoked    Boolean  @default(false)
+  revokedAt    DateTime?
+  deviceInfo   String?
+  ipAddress    String?
+  createdAt    DateTime @default(now())
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+}
+
+model RevokedToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String?
+  reason    String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([token])
+  @@index([expiresAt])
+}
